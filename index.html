@@ -161,6 +161,7 @@ let lang = /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en';
 const n = x => new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US').format(x);
 const W = {
 fr: {
+  tab: 'La tournée du Père Noël', globe: 'La Terre en boule de Noël, entourée d’un fil doré qui passe par toutes les villes',
   other: 'English', title: `À quelle heure <span style="white-space:nowrap">passe-t-il</span> chez toi${nb}?`, lead: `La tournée du Père Noël, calculée${nb}: ${'147\u202f260'} villes et villages, un seul fil, une seule nuit.`,
   label: 'Ta ville ou ton village', replay: 'Voir toute la nuit', back: 'Revenir au direct', loading: p => `Il prépare sa liste… ${p}${nb}%`,
   hm: (h, m) => `${h}${nb}h${nb}${m}`, sec: s => `et ${+s} seconde${+s > 1 ? 's' : ''}, heure locale`,
@@ -183,6 +184,7 @@ fr: {
   who: 'AI Business Analyst', credit: 'Lieux : <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Côtes : Natural Earth. Nuit du 24 au 25 décembre 2026.'
 },
 en: {
+  tab: 'Santa’s round', globe: 'The Earth as a Christmas bauble, wound with a golden thread through every town',
   other: 'Français', title: 'What time does Santa reach you?', lead: 'Santa’s round, worked out: 147,260 towns and villages, one thread, one night.',
   label: 'Your town or village', replay: 'Watch the whole night', back: 'Back to live', loading: p => `He is checking his list… ${p}%`,
   hm: (h, m) => `${+h % 12 || 12}:${m} ${+h < 12 ? 'am' : 'pm'}`, sec: s => `and ${+s} second${+s === 1 ? '' : 's'}, local time`,
@@ -464,7 +466,7 @@ async function makeCard() {
 
 /* ---------- page text ---------- */
 function speak() {
-  document.documentElement.lang = lang; $('lang').textContent = w().other; $('q').placeholder = w().label; const c = {CI: 3773, BJ: 77, NG: 486, ...counts};
+  document.documentElement.lang = lang; document.title = w().tab; $('globe').setAttribute('aria-label', w().globe); if (!N) $('live').textContent = w().loading(0); $('lang').textContent = w().other; $('q').placeholder = w().label; const c = {CI: 3773, BJ: 77, NG: 486, ...counts};
   document.querySelectorAll('[data-t]').forEach(e => { const v = w()[e.dataset.t]; if (v) e.innerHTML = typeof v === 'function' ? v(c) : v; });
   $('facts').innerHTML = w().facts.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); $('how').innerHTML = w().how.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('miss').innerHTML = MISSING.map(m => `<button>${m}</button>`).join('');
   const rows = ['FR', 'CI', 'BE', 'NG', 'SN', 'CM', 'GH', 'BJ', 'TG'].map(k => [k, counts[k] || 0]); $('bars').innerHTML = N ? rows.map(([k, v]) => `<div class="${k === 'BJ' || k === 'CI' ? 'hot' : ''}">${esc(land(k))}<span><u style="width:calc((100% - 4.4em) * ${v / rows[0][1]})"></u>${n(v)}</span></div>`).join('') : '';
