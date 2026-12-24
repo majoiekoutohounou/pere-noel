@@ -25,7 +25,9 @@ In Benin, 15 of the 77 communes have no name there, or no population: Adjohoun, 
 1. **The places** (`code/places.py`): GeoNames places of 1,000 people or more, with their time zone.
 2. **The path** (`code/route.c`): one time zone after another, from east to west. In each zone, start from the nearest neighbour, then improve with 2-opt and with moves of one to three towns, until nothing gets better. This cut the length from 2.52 to 2.23 million km.
 3. **The time** (`code/schedule.py`): the steadiest pace that keeps every place between 9 pm and 5 am, local time (a "taut string" between the earliest and the latest allowed hour).
-4. **The page** (`index.html`): plain JavaScript and WebGL 2, no library. The files `towns.json`, `names.json` and `coast.json` are made by `code/build_page.py`.
+4. **The page** (`index.html`): plain JavaScript and WebGL 2, no library, with a simpler drawing for browsers that do not have it. The files `towns.json`, `names.json` and `coast.json` are made by `code/build_page.py`.
+
+Also here: `affiche.jpg`, the poster, and `film.mp4`, the whole night in 25 seconds (made by `code/poster.py` and `code/film.py`).
 
 ## Limits
 

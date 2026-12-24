@@ -153,7 +153,7 @@ dialog p{margin:12px 2px;font-size:16px}
 <script>
 {
 const $ = i => document.getElementById(i), RAD = Math.PI / 180;
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, framed = self !== top;
+let calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const framed = self !== top;
 
 /* ---------- words ---------- */
 const nb = '\u202f', MISSING = ['Adjohoun','Agbangnizoun','Aguégués','Bonou','Bopa','Dangbo','Houéyogbé','Ifangni','Karimama','Kpomassè','Sô-Ava','Toffo','Zagnanado','Za-Kpota','Zogbodomey'];
@@ -244,7 +244,7 @@ function spot(v) { const i = Math.min(N - 1, Math.max(0, Math.floor(v))), f = v 
 /* ---------- drawing ---------- */
 const canvas = $('globe'), gl = canvas.getContext('webgl2', {antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
 const DIST = 5.2, view = {lon: 2, lat: 17, zoom: 1}, geo = {x: 0, y: 0, R: 100, w: 1, h: 1, dpr: 1};
-let G = null, lit = -1;
+let G = null, lit = -1, line = null; const flatInk = gl ? null : canvas.getContext('2d'); if (flatInk) calm = true;
 const basis = v => { const a = v.lon * RAD, b = v.lat * RAD; return {F: [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)], E: [-Math.sin(a), Math.cos(a), 0], U: [-Math.sin(b) * Math.cos(a), -Math.sin(b) * Math.sin(a), Math.cos(b)]}; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function project(p, v = view, g = geo) { const b = basis(v), z = dot(p, b.F), s = g.R * v.zoom * Math.sqrt(DIST * DIST - 1) / (DIST - z); return [g.x + dot(p, b.E) * s, g.y - dot(p, b.U) * s, z]; }
@@ -299,7 +299,22 @@ function startGL(pts, coast) {
     vLine: vao([[pb, 4, 16, 0, 1], [pb, 4, 16, 16, 1], [ob, 1, 4, 0, 1], [ob, 1, 4, 4, 1]]), vBulb: vao([[buf(unit), 3, 0, 0], [buf(near), 1, 0, 0]]), vCoast: vao([[buf(new Float32Array(seg)), 3, 0, 0]]), size: ''};
 }
 function target(w, h, filter) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h}; }
+/* Browsers without WebGL 2: the same picture, simpler, drawn with the ordinary canvas. */
+function flat(v, g, now) {
+  const w = Math.round(g.w * g.dpr), h = Math.round(g.h * g.dpr), c = flatInk, {F, E, U} = basis(v), R = g.R * v.zoom * g.dpr, K = R * Math.sqrt(DIST * DIST - 1), X = g.x * g.dpr, Y = g.y * g.dpr, lim = 1 / DIST;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  let a = c.createRadialGradient(X, Y, 0, X, Y, Math.max(w, h) * .8); a.addColorStop(0, '#5c0e1a'); a.addColorStop(1, '#1a040a'); c.fillStyle = a; c.fillRect(0, 0, w, h);
+  a = c.createRadialGradient(X, Y, R * .5, X, Y, R); a.addColorStop(0, '#1c040c'); a.addColorStop(.8, '#280610'); a.addColorStop(.95, '#5a1518'); a.addColorStop(1, '#a8392b'); c.fillStyle = a; c.beginPath(); c.arc(X, Y, R, 0, 7); c.fill();
+  const dark = new Path2D(), gold = new Path2D(); let px = 0, py = 0, pd = -1;
+  for (let i = 0; i < line.length; i += 4) {
+    const x = line[i], y = line[i + 1], z = line[i + 2], d = x * F[0] + y * F[1] + z * F[2], s = K / (DIST - d), qx = X + (x * E[0] + y * E[1]) * s, qy = Y - (x * U[0] + y * U[1] + z * U[2]) * s;
+    if (i && (d + pd) / 2 > lim && (qx > 0 || px > 0) && (qx < w || px < w) && (qy > 0 || py > 0) && (qy < h || py < h)) { const t = line[i + 3] <= now ? gold : dark; t.moveTo(px, py); t.lineTo(qx, qy); }
+    px = qx; py = qy; pd = d;
+  }
+  c.lineCap = 'round'; c.lineWidth = Math.max(.6 * g.dpr, Math.min(2.4 * g.dpr, R * .0011)); c.strokeStyle = '#b9573c'; c.stroke(dark); c.strokeStyle = '#ffd488'; c.stroke(gold);
+}
 function render(v = view, g = geo, now = lit) {
+  if (flatInk) return line && flat(v, g, now);
   if (!G) return; const w = Math.round(g.w * g.dpr), h = Math.round(g.h * g.dpr);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   if (G.size !== w + 'x' + h) { for (const k of ['full', 'q', 'b1', 'b2']) if (G[k]) { gl.deleteTexture(G[k].t); gl.deleteFramebuffer(G[k].f); } const a = Math.ceil(w / 4), b = Math.ceil(h / 4); G.full = target(w, h, gl.LINEAR); G.q = target(a, b, gl.LINEAR); G.b1 = target(a, b, gl.LINEAR); G.b2 = target(a, b, gl.LINEAR); G.size = w + 'x' + h; }
@@ -350,7 +365,7 @@ const rest = () => { const h = hourNow(); if (h < 7 || h >= 34.984924) return {l
 const aim = v => { const p = spot(Math.max(0, Math.min(N - 1, v))); return {lon: Math.atan2(p[1], p[0]) / RAD, lat: Math.asin(p[2]) / RAD}; };
 let last = 0, raf = 0; const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
 function frame(t) {
-  raf = 0; const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; let more = false;
+  raf = 0; const dt = Math.min(gl ? .1 : 1, (t - last) / 1000 || .016); last = t; let more = false;
   if (film) {
     film.t += dt; const f = Math.min(1, film.t / film.len), e = film.ease ? 1 - (1 - f) ** 3 : f; lit = film.a + (film.b - film.a) * e;
     if (film.follow && !held) { const p = aim(lit), k = 1 - Math.exp(-dt * (film.ease ? 2.2 : 1.5)); view.lon += turn(view.lon, p.lon - 12) * k; view.lat += (10 + p.lat * .35 - view.lat) * k; view.zoom += (1 - view.zoom) * k; }
@@ -360,7 +375,7 @@ function frame(t) {
   if (mode === 'live' && !film && chosen >= 0 && Math.abs(hourOf(chosen) - hourNow()) < .03) { lit = liveStop(); more = true; }
   render(); overlay(); if (more) wake();
 }
-setInterval(() => { if (document.hidden || !N) return; if (mode === 'live') { lit = liveStop(); if (++tick % 2 === 0) wake(); } say(); if (chosen >= 0) countdown(); }, 1000);
+setInterval(() => { if (document.hidden || !N) return; if (mode === 'live') { lit = liveStop(); if (++tick % (gl ? 2 : 10) === 0) wake(); } say(); if (chosen >= 0) countdown(); }, 1000);
 let drag = null;
 canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; held = true; goal = null; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
 canvas.addEventListener('pointermove', e => { if (!drag) return; const k = 57 / (geo.R * view.zoom); view.lon -= (e.clientX - drag[0]) * k; view.lat = Math.max(-55, Math.min(78, view.lat + (e.clientY - drag[1]) * k)); drag = [e.clientX, e.clientY]; wake(); });
@@ -465,9 +480,9 @@ async function get(file, size) { const r = await fetch(file); if (!r.ok) throw E
   try {
     const [rows, coast, alt] = await Promise.all([get('towns.json', 3471000), get('coast.json'), get('names.json')]);
     readPlaces(rows); others = alt.flatMap(a => { const k = a.indexOf(';'), i = +a.slice(0, k); return a.slice(k + 1).split('|').map(s => [s, i]); }); const pts = thread();
-    if (gl) { startGL(pts, coast); new ResizeObserver(layout).observe($('top')); layout(); } speak(); prepare();
+    line = pts; if (gl) { startGL(pts, coast); canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); canvas.addEventListener('webglcontextrestored', () => { startGL(pts, coast); wake(); }); } new ResizeObserver(layout).observe($('top')); layout(); speak(); prepare();
     const go = liveStop(), on = go > 0 && go < N; mode = 'live';
-    if (calm || !gl) { lit = go; Object.assign(view, rest()); } else { lit = -1; film = {t: 0, len: 5.5, a: go < 0 ? -1 : 0, b: go, ease: true, follow: on, done() { if (!on && chosen < 0 && !refused) goal = rest(); }}; }
+    if (calm) { lit = go; Object.assign(view, rest()); } else { lit = -1; film = {t: 0, len: 5.5, a: go < 0 ? -1 : 0, b: go, ease: true, follow: on, done() { if (!on && chosen < 0 && !refused) goal = rest(); }}; }
     wake();
     document.documentElement.dataset.ready = '1';
   } catch (e) { $('live').textContent = lang === 'fr' ? 'La liste n’a pas pu se charger. Recharge la page.' : 'The list could not load. Reload the page.'; console.error(e); }
