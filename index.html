@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La tournée du Père Noël</title>
+<meta name="claude:search" content="An interactive globe drawn as a red glass Christmas bauble, wound with one golden thread through 147,260 towns and villages. A visitor types a town and gets the second Santa passes there, follows the tour live through the night of 24 December, or replays it. Towns missing from the list get their own message. French and English. Similar to a Santa tracker.">
+<meta name="description" content="147 260 villes et villages, un seul fil, une seule nuit. Tape le nom du tien : à quelle heure passe-t-il chez toi ?">
+<meta property="og:title" content="À quelle heure le Père Noël passe-t-il chez toi ?">
+<meta property="og:description" content="Sa tournée, calculée : 147 260 villes et villages, un seul fil, une seule nuit. Le tien n’est pas sur sa liste ? Voilà pourquoi il n’est jamais passé.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://majoiekoutohounou.github.io/pere-noel/">
+<meta property="og:image" content="https://majoiekoutohounou.github.io/pere-noel/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="canonical" href="https://majoiekoutohounou.github.io/pere-noel/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='13' y='1' width='6' height='6' rx='1' fill='%23ffc868'/%3E%3Ccircle cx='16' cy='18' r='12.5' fill='%23a01828'/%3E%3Cpath d='M5 14q11 7 22 0M4 20q12 7 24 0' stroke='%23ffc868' stroke-width='1.8' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Fira+Sans:wght@400;500;600&display=swap">
+<style>
+/* One palette, day and night: a red glass bauble, gold thread, cream type. */
+:root{color-scheme:dark;--deep:#1a040a;--red:#5c0e1a;--ink:#faf0e0;--soft:#e2bfae;--gold:#ffc868;--field:#3a0a15}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--deep);color:var(--ink);font:17px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,9.2vw,58px);text-transform:uppercase}
+h2{font-size:clamp(30px,6.4vw,46px)}
+p{margin:0}
+a{color:var(--gold)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:999px;background:var(--gold);color:#2a0610;font-weight:600;padding:9px 18px}
+button.quiet{background:none;box-shadow:inset 0 0 0 1.5px #a5524c;color:var(--ink);font-weight:500}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;min-height:100svh;display:grid;grid-template-rows:minmax(320px,1fr) auto;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.stage{pointer-events:none}
+.panel{position:relative;padding:26px 20px 26px;display:grid;gap:14px;background:linear-gradient(#1f050d00,#1f050dd9 34px,#1f050d)}
+.lead{color:var(--soft)}
+#acts{order:3}.on #acts{order:1}form{order:2}.live{order:2}.on form{margin-top:6px}
+#lang{position:absolute;z-index:3;top:12px;right:12px;padding:6px 14px;background:#2a0610cc}
+form{position:relative}
+#q{width:100%;height:56px;border-radius:999px;border:2px solid var(--gold);background:var(--field);padding:0 22px;font-size:18px}
+#q::placeholder{color:#d3a293;opacity:1}
+#list{position:absolute;z-index:4;left:0;right:0;bottom:62px;margin:0;padding:6px;list-style:none;background:#45101c;border-radius:20px;box-shadow:0 12px 50px #0009}
+#list li{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:11px 16px;border-radius:14px;cursor:pointer}
+#list li[aria-selected=true]{background:#6b1c2a}
+#list span{color:var(--soft);font-size:15px;text-align:right;flex:none;max-width:56%}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.live{font-size:16px;min-height:3em}
+.live i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff5a3c;margin-right:8px;animation:beat 1.6s infinite}
+@keyframes beat{50%{opacity:.25}}
+.place{font-size:20px;font-weight:600}
+.big{font-size:clamp(64px,19vw,104px);color:var(--gold);line-height:1}
+.big.no{font-size:clamp(34px,9.6vw,56px);line-height:1.1}
+.flare{position:absolute;left:0;top:0;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;pointer-events:none;background:radial-gradient(#fff 0 5%,#fff2c8 9%,#ffc86866 22%,#ffb04a26 42%,#0000 68%);animation:glow 2.2s ease-in-out infinite}
+@keyframes glow{50%{opacity:.62}}
+.pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.pin::before{content:"";position:absolute;width:26px;height:26px;margin:-13px;border:3px solid #fff;border-radius:50%}
+.pin b{position:absolute;left:20px;top:-15px;white-space:nowrap;font-size:18px;text-shadow:0 0 6px #1a040a,0 0 14px #1a040a,0 1px 2px #1a040a}
+.pin.left b{left:auto;right:20px}
+@media(min-width:900px){
+.hero{grid-template:minmax(620px,100svh)/minmax(400px,5fr) 7fr}
+.panel{grid-area:1/1;align-self:center;padding:24px 0 24px clamp(28px,6vw,96px);background:none;gap:18px;z-index:0}
+.panel.on::before{content:"";position:absolute;z-index:-1;inset:-70px -90px -70px -60px;background:radial-gradient(closest-side,#1f050df2 45%,#1f050d00)}
+.stage{grid-area:1/2}
+#list{bottom:auto;top:62px}
+.live{font-size:17px}
+}
+</style>
+<section class="hero" id="top">
+  <canvas id="globe" role="img" aria-label="La Terre en boule de Noël, entourée d’un fil doré qui passe par toutes les villes"></canvas>
+  <svg id="cap" aria-hidden="true"></svg>
+  <div class="flare" id="flare" hidden></div>
+  <div class="pin" id="pin" hidden><b></b></div>
+  <button class="quiet" id="lang">English</button>
+  <div class="stage" id="stage"></div>
+  <div class="panel" id="panel">
+    <div id="ask">
+      <h1 data-t="title">À quelle heure <span style="white-space:nowrap">passe-t-il</span> chez toi ?</h1>
+      <p class="lead" data-t="lead" style="margin-top:10px">La tournée du Père Noël, calculée : 147 260 villes et villages, un seul fil, une seule nuit.</p>
+    </div>
+    <div id="card" aria-live="polite" hidden></div>
+    <form id="form" role="search" autocomplete="off">
+      <label class="vh" for="q" data-t="label">Ta ville ou ton village</label>
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Ta ville ou ton village" role="combobox" aria-expanded="false" aria-controls="list" autocapitalize="words" spellcheck="false">
+      <ul id="list" role="listbox" hidden></ul>
+    </form>
+    <p class="live" id="live">Il prépare sa liste…</p>
+    <div class="row" id="acts"><button class="quiet" id="replay" data-t="replay">Voir toute la nuit</button></div>
+  </div>
+</section>
+
+<style>
+.band{padding:clamp(44px,8vw,96px) max(20px,calc(50vw - 560px))}
+.band h2+p{margin-top:16px;max-width:62ch;font-size:19px}
+.why{background:#7a1220}
+.bars{margin:30px 0 34px;display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:8.2em 1fr;gap:12px;align-items:center}
+.bars span{display:flex;align-items:center;gap:10px;white-space:nowrap;font-weight:600}
+.bars u{display:block;height:26px;border-radius:0 5px 5px 0;background:#e7a08d;min-width:2px;flex:none}
+.bars .hot u{background:var(--gold)}
+.miss{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 26px}
+.miss button{background:#5a0b17;color:var(--ink);font-weight:500;padding:8px 16px}
+</style>
+<section class="band why">
+  <h2 data-t="whyT">Sa liste ne connaît pas tout le monde</h2>
+  <p data-t="whyP"></p>
+  <div class="bars" id="bars"></div>
+  <p data-t="missP" style="max-width:62ch"></p>
+  <div class="miss" id="miss"></div>
+  <p data-t="whyEnd" style="max-width:62ch;font-size:19px"></p>
+</section>
+
+<style>
+.night{background:var(--gold);color:#2a0610}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:34px 48px;margin-top:34px}
+.facts b{display:block;font:400 clamp(44px,9vw,64px)/1.05 Anton,Impact,sans-serif}
+.how dl{margin:26px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 48px}
+.how dt{font-weight:600;font-size:19px}.how dd{margin:2px 0 0;color:var(--soft)}
+footer{padding:30px max(20px,calc(50vw - 560px)) 44px;color:var(--soft);font-size:16px;display:grid;gap:8px}
+footer b{color:var(--ink);font-size:18px}
+dialog{border:0;border-radius:22px;background:#45101c;color:var(--ink);padding:16px;width:min(94vw,440px);max-height:94svh}
+dialog::backdrop{background:#12020acc}
+dialog img{display:block;width:100%;max-height:66svh;object-fit:contain;border-radius:12px}
+dialog p{margin:12px 2px;font-size:16px}
+</style>
+<section class="band night">
+  <h2 data-t="factT">Une nuit de 28 heures</h2>
+  <div class="facts" id="facts"></div>
+</section>
+<section class="band how">
+  <h2 data-t="howT">Comment c’est calculé</h2>
+  <dl id="how"></dl>
+</section>
+<footer>
+  <b>Majoie Koutohounou</b>
+  <span data-t="who">AI Business Analyst</span>
+  <span><a href="https://www.linkedin.com/in/majoie-koutohounou/">LinkedIn</a> · <a href="https://github.com/majoiekoutohounou">GitHub</a></span>
+  <span data-t="credit"></span>
+</footer>
+<dialog id="share"><img id="shot" alt=""><p id="say"></p><div class="row" id="shareActs"></div></dialog>
+
+<script>
+{
+const $ = i => document.getElementById(i), RAD = Math.PI / 180;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, framed = self !== top;
+
+/* ---------- words ---------- */
+const nb = '\u202f', MISSING = ['Adjohoun','Agbangnizoun','Aguégués','Bonou','Bopa','Dangbo','Houéyogbé','Ifangni','Karimama','Kpomassè','Sô-Ava','Toffo','Zagnanado','Za-Kpota','Zogbodomey'];
+let lang = /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en';
+const n = x => new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US').format(x);
+const W = {
+fr: {
+  other: 'English', title: `À quelle heure <span style="white-space:nowrap">passe-t-il</span> chez toi${nb}?`, lead: `La tournée du Père Noël, calculée${nb}: ${'147\u202f260'} villes et villages, un seul fil, une seule nuit.`,
+  label: 'Ta ville ou ton village', replay: 'Voir toute la nuit', back: 'Revenir au direct', loading: p => `Il prépare sa liste… ${p}${nb}%`,
+  hm: (h, m) => `${h}${nb}h${nb}${m}`, sec: s => `et ${+s} seconde${+s > 1 ? 's' : ''}, heure locale`,
+  live: (p, c, a, b) => `En direct${nb}: il est à <b>${p}</b>, il y est ${c}. ${a} arrêts faits, ${b} à faire.`,
+  film: (p, c, a) => `Il est à <b>${p}</b>, il y est ${c}. ${a} arrêts.`,
+  soon: 'Départ le 24 décembre à 21 heures, heure des Kiribati.', over: a => `Tournée terminée${nb}: ${a} arrêts en une nuit.`,
+  will: 'Le Père Noël passe à', did: 'Le Père Noël est passé à',
+  stop: (i, N, p, d) => `Arrêt n°${nb}${i} sur ${N}. Il a ${d} pour ${p} habitants, trajet compris.`,
+  lost: 'Sa base place Kouandé à côté de Ouidah, à 440\u202fkm de son vrai emplacement. Il risque de te chercher longtemps.', path: (a, b) => a && b ? ` Il arrive de ${a}, il repart vers ${b}.` : '',
+  left: (h, m) => `Encore ${h ? h + nb + 'h' + nb : ''}${m}${nb}min.`, last: s => `Encore ${s} seconde${s > 1 ? 's' : ''}.`, here: 'Il est chez toi, là, maintenant.', one: 'une demi-seconde', secs: (x, v) => `${x} seconde${v < 2 ? '' : 's'}`, card: 'Faire ma carte', copy: 'Copier', copied: 'Copié', again: 'Fermer',
+  no: q => `«${nb}${q}${nb}» n’est pas sur sa liste.`, noP: `Voilà pourquoi il n’est jamais passé. Sa liste vient d’une base mondiale gratuite${nb}: pas de population renseignée, pas de cadeaux.`,
+  noC: q => `${q} est pourtant l’une des 77 communes du Bénin. Elles sont 15 dans ce cas.`, near: `Tu voulais dire${nb}?`, notIn: q => `«${nb}${q}${nb}» n’est pas sur sa liste`, pop: p => `${p} hab.`,
+  sayYes: (t, c, s) => `Le Père Noël passe à ${t} à ${c}${nb}min${nb}${s}${nb}s. Et chez toi${nb}?`, sayNo: q => `${q} n’est pas sur la liste du Père Noël. Voilà pourquoi il n’est jamais passé. Et chez toi${nb}?`,
+  c1: 'LE PÈRE NOËL PASSE À', c3: (c, s) => `à ${c}${nb}min${nb}${s}${nb}s, heure locale`, c4: (i, N) => `Arrêt n°${nb}${i} sur ${N}`, cNo1: 'N’EST PAS SUR SA LISTE.', cNo2: 'Voilà pourquoi il n’est jamais passé.', cEnd: `Et chez toi${nb}?`,
+  send: 'Partager', save: 'Télécharger', close: 'Fermer', hold: 'Appuie longtemps sur l’image pour l’enregistrer.',
+  whyT: 'Sa liste ne connaît pas tout le monde', whyP: c => `La Côte d’Ivoire et le Bénin sont dans la même région. L’une a ${n(c.CI)} lieux sur la liste, l’autre ${n(c.BJ)}. Le Nigeria, le pays le plus peuplé d’Afrique, en a ${n(c.NG)}.`,
+  missP: `Au Bénin, 15 communes sur 77 n’y ont pas leur nom, ou pas leur population${nb}:`, whyEnd: 'Kouandé y est, mais au mauvais endroit\u202f: à côté de Ouidah, à 440\u202fkm de son vrai emplacement. Une base de données ne contient que ce que quelqu’un y a mis. Et le Père Noël n’est pas le seul à s’en servir.',
+  factT: 'Une nuit de 28 heures', facts: [['28\u202fh', 'Il suit la nuit d’est en ouest. Départ à 21 heures aux Kiribati, fin juste avant minuit aux Samoa américaines.'], ['2,2\u202fmillions de km', 'Presque six fois la distance de la Terre à la Lune.'], ['0,5\u202fseconde', 'Le temps qu’il a pour chaque ville, trajet compris, pendant les trois quarts de la tournée.'], ['Minuit pile', 'Il traverse tout le Bénin entre 23\u202fh\u202f59 et 00\u202fh\u202f01. Personne ne l’a fait exprès.']],
+  howT: 'Comment c’est calculé', how: [['Les lieux', 'Tous ceux de 1\u202f000 habitants ou plus dont la population est renseignée dans GeoNames. Certains pays y sont presque complets, d’autres presque absents.'], ['Le chemin', 'Fuseau après fuseau, d’est en ouest. Dans chacun, le programme cherche un chemin court qui passe une fois par chaque lieu, puis l’améliore tant qu’il trouve mieux. C’est un bon chemin, pas forcément le meilleur.'], ['L’heure', 'Le rythme le plus régulier qui laisse chaque lieu entre 21 heures et 5 heures du matin, heure locale.'], ['Ce qui est supposé', 'Le Père Noël.']],
+  who: 'AI Business Analyst', credit: 'Lieux : <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Côtes : Natural Earth. Nuit du 24 au 25 décembre 2026.'
+},
+en: {
+  other: 'Français', title: 'What time does Santa reach you?', lead: 'Santa’s round, worked out: 147,260 towns and villages, one thread, one night.',
+  label: 'Your town or village', replay: 'Watch the whole night', back: 'Back to live', loading: p => `He is checking his list… ${p}%`,
+  hm: (h, m) => `${+h % 12 || 12}:${m} ${+h < 12 ? 'am' : 'pm'}`, sec: s => `and ${+s} second${+s === 1 ? '' : 's'}, local time`,
+  live: (p, c, a, b) => `Live: he is in <b>${p}</b>, where it is ${c}. ${a} stops done, ${b} to go.`,
+  film: (p, c, a) => `He is in <b>${p}</b>, where it is ${c}. ${a} stops.`,
+  soon: 'He leaves on 24 December at 9 pm, Kiribati time.', over: a => `Round finished: ${a} stops in one night.`,
+  will: 'Santa gets there at', did: 'Santa was there at',
+  stop: (i, N, p, d) => `Stop ${i} of ${N}. He has ${d} for ${p} people, travel included.`,
+  lost: 'His database puts Kouandé next to Ouidah, 440 km from where it really is. He may look for you for a while.', path: (a, b) => a && b ? ` He comes from ${a} and leaves for ${b}.` : '',
+  left: (h, m) => `${h ? h + ' h ' : ''}${m} min to go.`, last: s => `${s} second${s === 1 ? '' : 's'} to go.`, here: 'He is at your place right now.', one: 'half a second', secs: x => `${x} seconds`, card: 'Make my card', copy: 'Copy', copied: 'Copied', again: 'Close',
+  no: q => `“${q}” is not on his list.`, noP: 'That is why he never came. His list comes from a free world database: no population on file, no presents.',
+  noC: q => `Yet ${q} is one of Benin’s 77 communes. Fifteen of them are in the same case.`, near: 'Did you mean', notIn: q => `“${q}” is not on his list`, pop: p => `pop. ${p}`,
+  sayYes: (t, c) => `Santa reaches ${t} at ${c}. What about you?`, sayNo: q => `${q} is not on Santa’s list. That is why he never came. What about you?`,
+  c1: 'SANTA REACHES', c3: (c, s) => `at ${c} and ${+s} s, local time`, c4: (i, N) => `Stop ${i} of ${N}`, cNo1: 'IS NOT ON HIS LIST.', cNo2: 'That is why he never came.', cEnd: 'What about you?',
+  send: 'Share', save: 'Download', close: 'Close', hold: 'Press and hold the picture to save it.',
+  whyT: 'His list does not know everyone', whyP: c => `Côte d’Ivoire and Benin are in the same part of Africa. One has ${n(c.CI)} places on the list, the other ${n(c.BJ)}. Nigeria, the most populous country in Africa, has ${n(c.NG)}.`,
+  missP: 'In Benin, 15 communes out of 77 have no name there, or no population:', whyEnd: 'Kouandé is there, but in the wrong place: next to Ouidah, 440 km from where it really is. A database only holds what somebody put in it. And Santa is not the only one who uses this one.',
+  factT: 'A night that lasts 28 hours', facts: [['28 h', 'He follows the night from east to west. He leaves Kiribati at 9 pm and ends just before midnight in American Samoa.'], ['2.2 million km', 'Almost six times the distance from the Earth to the Moon.'], ['0.5 second', 'The time he has for each town, travel included, for three quarters of the round.'], ['Midnight sharp', 'He crosses the whole of Benin between 11:59 pm and 12:01 am. Nobody planned it.']],
+  howT: 'How it is worked out', how: [['The places', 'Every place of 1,000 people or more whose population is on file in GeoNames. Some countries are almost complete there, others almost absent.'], ['The path', 'One time zone after another, from east to west. In each, the program looks for a short path that visits every place once, then improves it for as long as it can. It is a good path, not necessarily the best one.'], ['The time', 'The steadiest pace that keeps every place between 9 pm and 5 am, local time.'], ['What is assumed', 'Santa.']],
+  who: 'AI Business Analyst', credit: 'Places: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Coastlines: Natural Earth. Night of 24 to 25 December 2026.'
+}};
+const w = () => W[lang];
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const land = c => { try { return new Intl.DisplayNames([lang], {type: 'region'}).of(c); } catch { return c; } };
+
+/* ---------- the timetable: stop number <-> hour, counted from 24 December 2026, 00:00 UTC ---------- */
+const KNOTS = [[0, 7], [6, 8], [762, 10], [4538, 12], [7151, 13], [31936, 18], [147259, 34.984924]], T0 = Date.UTC(2026, 11, 24);
+const piece = (v, a, b) => { let k = 1; while (k < KNOTS.length - 1 && v > KNOTS[k][a]) k++; const p = KNOTS[k - 1], q = KNOTS[k]; return p[b] + (q[b] - p[b]) * (v - p[a]) / (q[a] - p[a]); };
+const hourOf = i => piece(i, 0, 1), stopAt = h => piece(h, 1, 0), hourNow = () => (Date.now() - T0) / 36e5;
+const hms = h => { let s = Math.floor((h * 3600 + 1e-4) % 86400); if (s < 0) s += 86400; return [s / 3600 | 0, s / 60 % 60 | 0, s % 60].map(v => String(v).padStart(2, '0')); };
+
+/* ---------- places ---------- */
+let N = 0, names = [], lon, lat, off, pop, cc = [], near, unit, counts = {};
+function readPlaces(rows) {
+  N = rows.length; lon = new Float32Array(N); lat = new Float32Array(N); off = new Float32Array(N); pop = new Uint32Array(N); near = new Float32Array(N); unit = new Float32Array(N * 3);
+  let x = 0, y = 0, c = '', o = 0;
+  for (let i = 0; i < N; i++) {
+    const r = rows[i].split(';'), p = r[3]; x += +r[1]; y += +r[2]; if (r[4]) { c = r[4]; o = +r[5]; }
+    names[i] = r[0]; lon[i] = x / 100; lat[i] = y / 100; pop[i] = +p.slice(0, -1) * 10 ** +p.slice(-1); cc[i] = c; off[i] = o; counts[c] = (counts[c] || 0) + 1;
+    const v = xyz(lon[i], lat[i]); unit.set(v, i * 3);
+  }
+}
+const xyz = (a, b) => [Math.cos(b * RAD) * Math.cos(a * RAD), Math.cos(b * RAD) * Math.sin(a * RAD), Math.sin(b * RAD)];
+const gap = i => Math.hypot(unit[i * 3 + 3] - unit[i * 3], unit[i * 3 + 4] - unit[i * 3 + 1], unit[i * 3 + 5] - unit[i * 3 + 2]);
+/* The thread as points x, y, z, stop number. Long hops become arcs that leave the surface. */
+const ids = {}; let own = []; const idOf = c => ids[c] ??= Object.keys(ids).length;
+function thread() {
+  const q = []; own = [];
+  for (let i = 0; i < N; i++) {
+    q.push(unit[i * 3], unit[i * 3 + 1], unit[i * 3 + 2], i); own.push(idOf(cc[i])); if (i === N - 1) break;
+    const d = gap(i); near[i] = i ? Math.min(near[i], d) : d; near[i + 1] = d; const g = 2 * Math.asin(Math.min(1, d / 2)); if (g < .028) continue;
+    const m = Math.max(6, Math.round(g / .021)), s = Math.sin(g);
+    for (let k = 1; k < m; k++) { const f = k / m, a = Math.sin((1 - f) * g) / s, b = Math.sin(f * g) / s, up = 1 + Math.sin(Math.PI * f) * Math.min(.1, g * .16); q.push(...[0, 1, 2].map(j => (a * unit[i * 3 + j] + b * unit[i * 3 + 3 + j]) * up), i + f); own.push(cc[i] === cc[i + 1] ? idOf(cc[i]) : -1); }
+  }
+  return new Float32Array(q);
+}
+function spot(v) { const i = Math.min(N - 1, Math.max(0, Math.floor(v))), f = v - i; if (i >= N - 1 || f <= 0) return [...unit.subarray(i * 3, i * 3 + 3)]; const p = [0, 1, 2].map(j => unit[i * 3 + j] * (1 - f) + unit[i * 3 + 3 + j] * f), L = Math.hypot(...p) || 1; return p.map(c => c / L); }
+
+/* ---------- drawing ---------- */
+const canvas = $('globe'), gl = canvas.getContext('webgl2', {antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
+const DIST = 5.2, view = {lon: 2, lat: 17, zoom: 1}, geo = {x: 0, y: 0, R: 100, w: 1, h: 1, dpr: 1};
+let G = null, lit = -1;
+const basis = v => { const a = v.lon * RAD, b = v.lat * RAD; return {F: [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)], E: [-Math.sin(a), Math.cos(a), 0], U: [-Math.sin(b) * Math.cos(a), -Math.sin(b) * Math.sin(a), Math.cos(b)]}; };
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function project(p, v = view, g = geo) { const b = basis(v), z = dot(p, b.F), s = g.R * v.zoom * Math.sqrt(DIST * DIST - 1) / (DIST - z); return [g.x + dot(p, b.E) * s, g.y - dot(p, b.U) * s, z]; }
+const VS = `#version 300 es
+precision highp float;uniform vec3 E,U,F;uniform vec2 C,S;uniform float K,D,R,px;
+vec3 V(vec3 p){float z=dot(p,F),s=K/(D-z);return vec3(C.x+dot(p,E)*s,C.y-dot(p,U)*s,z);}
+vec4 P(vec2 q){return vec4(q.x/S.x*2.-1.,1.-q.y/S.y*2.,0.,1.);}
+`;
+const SH = {
+  line: [VS + `layout(location=0) in vec4 a;layout(location=1) in vec4 b;layout(location=2) in float ca;layout(location=3) in float cb;uniform float sel;out float s,ix;flat out float w2,cov,fr,hi;
+void main(){vec3 A=V(a.xyz),B=V(b.xyz);vec2 d=B.xy-A.xy;float L=length(d);vec2 t=L>1e-4?d/L:vec2(1.,0.),m=vec2(-t.y,t.x);
+float w=clamp(L*.24,.0006*R,min(.0024*R,2.6*px));cov=min(w,1.);w=max(w,1.);w2=w*.5;float e=(gl_VertexID&1)==0?-1.:1.,h=(gl_VertexID&2)==0?0.:1.;
+s=e*(w2+.6);ix=mix(a.w,b.w,h);fr=(A.z+B.z)*.5>1./D?1.:0.;hi=ca==sel&&cb==sel?.62:0.;gl_Position=P(mix(A.xy,B.xy,h)+m*s+t*(h*2.-1.)*.3);}`,
+  `#version 300 es
+precision highp float;in float s,ix;flat in float w2,cov,fr,hi;uniform float now;out vec4 o;
+void main(){float c=clamp(w2+.5-abs(s),0.,1.)*cov,l=step(ix,now),k=c*(1.-l);o=fr>.5?vec4(c*l+k*hi,0.,k*(1.-hi),0.):vec4(0.,0.,0.,c*(.3+.7*l));}`],
+  bulb: [VS + `layout(location=0) in vec3 a;layout(location=1) in float g;uniform float now;flat out float r,cov,l;
+void main(){vec3 A=V(a);r=clamp(g*R*.3,.0006*R,min(.0043*R,4.6*px));cov=min(1.,3.14*r*r);l=step(float(gl_VertexID),now);gl_PointSize=max(1.,2.*r+1.);gl_Position=A.z>1./D?P(A.xy):vec4(2.,2.,2.,1.);}`,
+  `#version 300 es
+precision highp float;flat in float r,cov,l;out vec4 o;
+void main(){float c=r<.5?cov:clamp(r+.5-length(gl_PointCoord-.5)*(2.*r+1.),0.,1.);o=vec4(0.,c*l,c*(1.-l),0.);}`],
+  coast: [VS + `layout(location=0) in vec3 a;out float z;void main(){vec3 A=V(a);z=A.z-1./D;gl_Position=P(A.xy);}`,
+  `#version 300 es
+precision highp float;in float z;out vec4 o;void main(){if(z<0.)discard;o=vec4(0.,0.,.26,0.);}`],
+  blur: [`#version 300 es
+void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(q*4.-1.,0.,1.);}`,
+  `#version 300 es
+precision highp float;uniform sampler2D T;uniform vec2 d;uniform float sg;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/vec2(textureSize(T,0));if(sg<=0.){vec2 z=1./vec2(textureSize(T,0));vec2 c=gl_FragCoord.xy*4.*z;o=.25*(texture(T,c+z*vec2(-1.,-1.))+texture(T,c+z*vec2(1.,-1.))+texture(T,c+z*vec2(-1.,1.))+texture(T,c+z*vec2(1.,1.)));return;}
+float t=1.;o=texture(T,u);for(int i=1;i<13;i++){float k=exp(-float(i*i)/(2.*sg*sg));o+=k*(texture(T,u+d*float(i))+texture(T,u-d*float(i)));t+=2.*k;}o/=t;}`],
+  final: [`#version 300 es
+void main(){vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=vec4(q*4.-1.,0.,1.);}`,
+  `#version 300 es
+precision highp float;uniform sampler2D T,Q,B;uniform vec2 C,S;uniform float R,R0;out vec4 o;
+const vec3 GOLD=vec3(1.,.784,.408),PALE=vec3(1.,.91,.698),DIM=vec3(.80,.40,.27),BACK=vec3(.81,.36,.23);
+void main(){vec2 u=gl_FragCoord.xy/S,p=vec2(gl_FragCoord.x,S.y-gl_FragCoord.y)-C;vec4 t=min(texture(T,u),1.),q=texture(Q,u),b=texture(B,u);
+float g=clamp(length(p/vec2(1.82,2.1)/R0),0.,1.);vec3 c=mix(vec3(.361,.055,.102),vec3(.102,.016,.039),1.-pow(1.-g,1.25));
+float d=length(p)/R,ball=clamp((1.-d)*R+.5,0.,1.),nz=sqrt(max(0.,1.-d*d));
+c+=BACK*t.a*.5;c=mix(c,mix(vec3(.118,.02,.047),vec3(.078,.012,.031),nz),ball*.62);
+c+=pow(1.-nz,3.2)*ball*vec3(.56,.206,.147);
+float far=smoothstep(1.9,1.05,R/R0),an=degrees(atan(-p.y,p.x));c+=far*vec3(.137,.11,.096)*smoothstep(.79,.83,d)*smoothstep(.9,.86,d)*smoothstep(110.,118.,an)*smoothstep(154.,146.,an);
+c+=(GOLD*q.r+PALE*q.g+DIM*q.b*.35)*.42+(GOLD*b.r+PALE*b.g+DIM*b.b*.3)*.44;c=min(c,vec3(1.,.80,.46));
+c=mix(c,DIM,t.b*.72);c=mix(c,GOLD,t.r);c=mix(c,PALE,t.g*.9);
+o=vec4(c+(fract(sin(dot(gl_FragCoord.xy,vec2(12.99,78.23)))*43758.5)-.5)/255.,1.);}`]};
+function startGL(pts, coast) {
+  const prog = ([v, f]) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return {p, u}; };
+  const buf = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; };
+  const vao = list => { const v = gl.createVertexArray(); gl.bindVertexArray(v); list.forEach(([b, size, stride, at, div], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride, at); if (div) gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); return v; };
+  const pb = buf(pts), ob = buf(new Float32Array(own)), seg = [];
+  for (const a of coast) { let x = a[0], y = a[1], o = xyz(x / 20, y / 20); for (let i = 2; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; const m = xyz(x / 20, y / 20); seg.push(...o, ...m); o = m; } }
+  G = {line: prog(SH.line), bulb: prog(SH.bulb), coast: prog(SH.coast), blur: prog(SH.blur), final: prog(SH.final), empty: gl.createVertexArray(), segs: pts.length / 4 - 1, coastN: seg.length / 3,
+    vLine: vao([[pb, 4, 16, 0, 1], [pb, 4, 16, 16, 1], [ob, 1, 4, 0, 1], [ob, 1, 4, 4, 1]]), vBulb: vao([[buf(unit), 3, 0, 0], [buf(near), 1, 0, 0]]), vCoast: vao([[buf(new Float32Array(seg)), 3, 0, 0]]), size: ''};
+}
+function target(w, h, filter) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h}; }
+function render(v = view, g = geo, now = lit) {
+  if (!G) return; const w = Math.round(g.w * g.dpr), h = Math.round(g.h * g.dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  if (G.size !== w + 'x' + h) { for (const k of ['full', 'q', 'b1', 'b2']) if (G[k]) { gl.deleteTexture(G[k].t); gl.deleteFramebuffer(G[k].f); } const a = Math.ceil(w / 4), b = Math.ceil(h / 4); G.full = target(w, h, gl.LINEAR); G.q = target(a, b, gl.LINEAR); G.b1 = target(a, b, gl.LINEAR); G.b2 = target(a, b, gl.LINEAR); G.size = w + 'x' + h; }
+  const b = basis(v), R = g.R * v.zoom * g.dpr, set = o => { gl.useProgram(o.p); const u = o.u; for (const [k, a] of [['E', b.E], ['U', b.U], ['F', b.F]]) if (u[k]) gl.uniform3fv(u[k], a); if (u.C) gl.uniform2f(u.C, g.x * g.dpr, g.y * g.dpr); if (u.S) gl.uniform2f(u.S, w, h); if (u.K) gl.uniform1f(u.K, R * Math.sqrt(DIST * DIST - 1)); if (u.D) gl.uniform1f(u.D, DIST); if (u.R) gl.uniform1f(u.R, R); if (u.R0) gl.uniform1f(u.R0, g.R * g.dpr); if (u.px) gl.uniform1f(u.px, g.dpr); if (u.now) gl.uniform1f(u.now, now); if (u.sel) gl.uniform1f(u.sel, chosen >= 0 ? ids[cc[chosen]] : refused && MISSING.includes(refused) ? ids.BJ : -9); return u; };
+  const into = t => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : w, t ? t.h : h); }, tex = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t.t); };
+  into(G.full); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  set(G.coast); gl.bindVertexArray(G.vCoast); gl.drawArrays(gl.LINES, 0, G.coastN);
+  set(G.line); gl.bindVertexArray(G.vLine); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, G.segs);
+  set(G.bulb); gl.bindVertexArray(G.vBulb); gl.drawArrays(gl.POINTS, 0, N);
+  gl.disable(gl.BLEND); gl.bindVertexArray(G.empty); let u = set(G.blur); gl.uniform1i(u.T, 0);
+  into(G.q); tex(0, G.full); gl.uniform1f(u.sg, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const sg = Math.min(6, Math.max(1.2, .045 * g.R * g.dpr / 4)); gl.uniform1f(u.sg, sg);
+  into(G.b1); tex(0, G.q); gl.uniform2f(u.d, 1 / G.q.w, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  into(G.b2); tex(0, G.b1); gl.uniform2f(u.d, 0, 1 / G.q.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  into(null); u = set(G.final); tex(0, G.full); tex(1, G.q); tex(2, G.b2); gl.uniform1i(u.T, 0); gl.uniform1i(u.Q, 1); gl.uniform1i(u.B, 2); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+/* The gold cap and the string: always at the North Pole. */
+function capShape(v, g) {
+  let [x, y] = project([0, 0, 1], v, g); const k = g.R * v.zoom / 1430, sq = Math.max(.2, Math.cos(v.lat * RAD)), el = Math.max(.06, Math.sin(v.lat * RAD)) * .75; if (v.lat < 9) y = g.y - g.R * v.zoom * 1.0;
+  return {x, y, k, sq, ry: 88 * k * el, rx: 88 * k, h: 104 * k * sq, ring: 42 * k, show: v.zoom < 1.7};
+}
+function drawCap() {
+  const c = capShape(view, geo), top = c.y - c.h, r = top - c.ring * .95; if (!c.show) { $('cap').innerHTML = ''; return; }
+  $('cap').innerHTML = `<defs><linearGradient id="gd"><stop offset="0" stop-color="#6b5430"/><stop offset=".22" stop-color="#ffc86b"/><stop offset=".42" stop-color="#9e7b42"/><stop offset=".66" stop-color="#ebb863"/><stop offset="1" stop-color="#574424"/></linearGradient></defs>
+<path d="M${c.x} -5V${r - c.ring}" stroke="#ffcc70" stroke-width="${Math.max(1.4, 5 * c.k)}"/><circle cx="${c.x}" cy="${r}" r="${c.ring}" fill="none" stroke="#ffcc70" stroke-width="${13 * c.k}"/>
+<path d="M${c.x - c.rx} ${top}V${c.y}A${c.rx} ${c.ry} 0 0 0 ${c.x + c.rx} ${c.y}V${top}Z" fill="url(#gd)"/><ellipse cx="${c.x}" cy="${top}" rx="${c.rx}" ry="${c.ry}" fill="#ffe099"/>`;
+}
+
+/* ---------- moving ---------- */
+let mode = 'wait', chosen = -1, refused = '', goal = null, tick = 0, film = null, held = false;
+function layout() {
+  const r = $('top').getBoundingClientRect(), s = $('stage').getBoundingClientRect(); geo.w = r.width; geo.h = r.height; geo.dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(3.2e6 / (r.width * r.height)));
+  geo.R = Math.min(s.width * .435, s.height * .405); geo.x = s.left - r.left + s.width / 2; geo.y = s.top - r.top + s.height * .545; wake();
+}
+const turn = (a, b) => ((b - a + 540) % 360) - 180, deep = () => Math.max(1, (geo.w > 900 ? 2900 : 1700) / geo.R);
+function overlay() {
+  drawCap(); const f = $('flare'), show = mode !== 'wait' && lit > 0 && lit < N - 1, p = show ? project(spot(lit)) : null; f.hidden = !show || p[2] < 1 / DIST; if (!f.hidden) f.style.transform = `translate(${p[0]}px,${p[1]}px)`;
+  const q = $('pin'), a = chosen >= 0 ? project([...unit.subarray(chosen * 3, chosen * 3 + 3)]) : null; q.hidden = !a || a[2] < 1 / DIST; if (a) { q.style.transform = `translate(${a[0]}px,${a[1]}px)`; q.classList.toggle('left', a[0] > geo.w - 190 && geo.w < 900); }
+}
+function where(v) { const i = Math.min(N - 1, Math.max(0, Math.floor(v))); return {i, place: `${esc(names[i])}, ${esc(land(cc[i]))}`, clock: w().hm(...hms(hourOf(v) + off[i]).slice(0, 2))}; }
+function say() {
+  const h = hourNow(), L = $('live'); if (!N) return;
+  if (mode === 'film') { const p = where(lit); L.innerHTML = w().film(p.place, p.clock, n(p.i + 1)); return; }
+  if (h < 7) L.textContent = w().soon; else if (h >= 34.984924) L.textContent = w().over(n(N)); else { const p = where(stopAt(h)); L.innerHTML = '<i></i>' + w().live(p.place, p.clock, n(p.i + 1), n(N - p.i - 1)); }
+}
+const liveStop = () => { const h = hourNow(); return h < 7 ? -1 : h >= 34.984924 ? N : stopAt(h); };
+const rest = () => { const h = hourNow(); if (h < 7 || h >= 34.984924) return {lon: 2, lat: 17, zoom: 1}; const p = aim(liveStop()); return {lon: p.lon - 12, lat: 10 + p.lat * .35, zoom: 1}; };
+const aim = v => { const p = spot(Math.max(0, Math.min(N - 1, v))); return {lon: Math.atan2(p[1], p[0]) / RAD, lat: Math.asin(p[2]) / RAD}; };
+let last = 0, raf = 0; const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+function frame(t) {
+  raf = 0; const dt = Math.min(.1, (t - last) / 1000 || .016); last = t; let more = false;
+  if (film) {
+    film.t += dt; const f = Math.min(1, film.t / film.len), e = film.ease ? 1 - (1 - f) ** 3 : f; lit = film.a + (film.b - film.a) * e;
+    if (film.follow && !held) { const p = aim(lit), k = 1 - Math.exp(-dt * (film.ease ? 2.2 : 1.5)); view.lon += turn(view.lon, p.lon - 12) * k; view.lat += (10 + p.lat * .35 - view.lat) * k; view.zoom += (1 - view.zoom) * k; }
+    if (f >= 1) { const g = film; film = null; g.done && g.done(); } more = true; if (mode === 'film') say();
+  }
+  if (goal) { const k = 1 - Math.exp(-dt * 3.4), a = turn(view.lon, goal.lon), b = goal.lat - view.lat, z = Math.log(goal.zoom / view.zoom); view.lon += a * k; view.lat += b * k; view.zoom *= Math.exp(z * k); if (Math.abs(a) * view.zoom + Math.abs(b) * view.zoom < .15 && Math.abs(z) < .004) { Object.assign(view, goal); goal = null; } else more = true; }
+  if (mode === 'live' && !film && chosen >= 0 && Math.abs(hourOf(chosen) - hourNow()) < .03) { lit = liveStop(); more = true; }
+  render(); overlay(); if (more) wake();
+}
+setInterval(() => { if (document.hidden || !N) return; if (mode === 'live') { lit = liveStop(); if (++tick % 2 === 0) wake(); } say(); if (chosen >= 0) countdown(); }, 1000);
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; held = true; goal = null; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+canvas.addEventListener('pointermove', e => { if (!drag) return; const k = 57 / (geo.R * view.zoom); view.lon -= (e.clientX - drag[0]) * k; view.lat = Math.max(-55, Math.min(78, view.lat + (e.clientY - drag[1]) * k)); drag = [e.clientX, e.clientY]; wake(); });
+for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => { drag = null; held = false; canvas.style.cursor = ''; });
+
+/* ---------- search ---------- */
+const strip = s => s.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const sound = s => s.replace(/ /g, '').replace(/ou|w/g, 'u').replace(/y/g, 'i').replace(/ei$/, 'e').replace(/ph/g, 'f').replace(/qu?|c(?=[aou])/g, 'k').replace(/h/g, '').replace(/(.)\1+/g, '$1');
+let plain = [], heard = [], ready = 0, others = [];
+function prepare() { const end = Math.min(N, ready + 5000); for (; ready < end; ready++) heard[ready] = sound(plain[ready] = strip(names[ready])); if (ready < N) setTimeout(prepare, 8); }
+function apart(a, b, max) { if (Math.abs(a.length - b.length) > max) return 9; let p = Array.from({length: b.length + 1}, (_, i) => i); for (let i = 1; i <= a.length; i++) { const q = [i]; let low = i; for (let j = 1; j <= b.length; j++) { q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); low = Math.min(low, q[j]); } if (low > max) return 9; p = q; } return p[b.length]; }
+function find(text) {
+  while (ready < N) { heard[ready] = sound(plain[ready] = strip(names[ready])); ready++; }
+  let s = strip(text), only = null; if (s.length < 2) return {hits: [], close: []};
+  const seek = (s, only) => { const tier = [[], [], [], []], seen = new Set(), ok = i => !only || cc[i] === only;
+    for (let i = 0; i < N; i++) { const p = plain[i]; if (!ok(i)) continue; if (p === s) tier[0].push(i); else if (p.startsWith(s)) tier[1].push(i); else if (s.length > 2 && p.includes(' ' + s)) tier[2].push(i); }
+    for (const [a, i] of others) if (ok(i)) { if (a === s) tier[0].push(i); else if (s.length > 2 && a.startsWith(s)) tier[2].push(i); }
+    const k = sound(s); if (tier[0].length + tier[1].length + tier[2].length < 6 && k.length > 3) for (let i = 0; i < N; i++) if (ok(i) && heard[i] === k) tier[2].push(i);
+    return tier.flatMap(t => t.sort((a, b) => pop[b] - pop[a])).filter(i => !seen.has(i) && seen.add(i)); };
+  let hits = seek(s, null);
+  if (!hits.length) for (const c of Object.keys(counts)) for (const l of ['fr', 'en']) { const m = ' ' + strip(nameIn(c, l)); if (!hits.length && s.endsWith(m)) hits = seek(s.slice(0, -m.length), c); }
+  let close = []; if (!hits.length && s.length > 3) { const k = sound(s), max = k.length > 7 ? 2 : 1; for (let i = 0; i < N; i++) if (plain[i][0] === s[0] || cc[i] === 'BJ') { const d = apart(heard[i], k, max); if (d <= max) close.push([d - (cc[i] === 'BJ' ? .5 : 0), i]); } close = close.sort((a, b) => a[0] - b[0] || pop[b[1]] - pop[a[1]]).slice(0, 3).map(a => a[1]); }
+  return {hits: hits.slice(0, 6), close};
+}
+const nameCache = {}; const nameIn = (c, l) => nameCache[c + l] ??= (() => { try { return new Intl.DisplayNames([l], {type: 'region'}).of(c); } catch { return c; } })();
+let shown = [], at = 0, lastQ = '';
+function suggest() {
+  const q = $('q').value.trim(), L = $('list'); lastQ = q; if (!N || q.length < 2) { L.hidden = true; shown = []; $('q').setAttribute('aria-expanded', 'false'); return; }
+  const {hits, close} = find(q), out = MISSING.find(m => sound(strip(m)) === sound(strip(q))); shown = hits.map(i => ({i})); if (out) shown = [{no: out}, ...shown.slice(0, 4)]; else if (!hits.length && q.length > 2) shown = [{no: q}, ...close.map(i => ({i}))]; at = 0;
+  L.innerHTML = shown.map((o, k) => o.no ? `<li role="option" id="o${k}" data-k="${k}"><b>${esc(w().notIn(o.no))}</b></li>` : `<li role="option" id="o${k}" data-k="${k}">${esc(names[o.i])}<span>${esc(land(cc[o.i]))}, ${w().pop(n(pop[o.i]))}</span></li>`).join(''); L.hidden = !shown.length; $('q').setAttribute('aria-expanded', String(!L.hidden)); mark();
+}
+function mark() { [...$('list').children].forEach((e, k) => e.setAttribute('aria-selected', String(k === at))); if (shown.length) $('q').setAttribute('aria-activedescendant', 'o' + at); }
+function pick(o) { $('list').hidden = true; $('q').setAttribute('aria-expanded', 'false'); if (!o) return; if (o.no) missing(o.no); else choose(o.i); $('q').blur(); }
+let typing = 0; $('q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(suggest, 70); }); $('q').addEventListener('focus', () => { if ($('q').value) suggest(); });
+$('q').addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (shown.length) { at = (at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; mark(); } } if (e.key === 'Escape') $('list').hidden = true; });
+$('form').addEventListener('submit', e => { e.preventDefault(); if ($('q').value.trim() !== lastQ || !shown.length) suggest(); pick(shown[at]); });
+$('list').addEventListener('pointerdown', e => { const l = e.target.closest('li'); if (l) { e.preventDefault(); pick(shown[+l.dataset.k]); } });
+
+/* ---------- the answer ---------- */
+function fly(to) { goal = to; if (calm) { Object.assign(view, to); goal = null; } wake(); }
+function toLive() { film = null; mode = 'live'; lit = liveStop(); buttons(); say(); }
+function choose(i) {
+  chosen = i; refused = ''; toLive(); $('q').value = names[i]; const h = hourOf(i), [a, b, s] = hms(h + off[i]), d = (hourOf(Math.min(N - 1, i + 1)) - hourOf(Math.min(N - 2, i))) * 3600;
+  $('ask').hidden = true; $('card').hidden = false; $('card').innerHTML = `<p class="place">${esc(names[i])}, ${esc(land(cc[i]))}</p><p class="lead" id="verb"></p><p class="big">${w().hm(a, b)}</p><p>${w().sec(s)}. <span id="left"></span></p><p class="lead" style="margin-top:8px">${w().stop(n(i + 1), n(N), n(pop[i]), d < .75 ? w().one : w().secs(new Intl.NumberFormat(lang, {maximumFractionDigits: 1}).format(d), d))}${w().path(esc(names[i - 1] || ''), esc(names[i + 1] || ''))}</p>${names[i] === 'Kouandé' && cc[i] === 'BJ' ? `<p style="margin-top:8px">${w().lost}</p>` : ''}`;
+  $('pin').firstElementChild.textContent = names[i]; countdown(); buttons(); fly({lon: lon[i], lat: Math.max(-62, Math.min(74, lat[i])), zoom: deep()});
+}
+function countdown() { const e = $('left'); if (!e) return; const r = (hourOf(chosen) - hourNow()) * 3600, m = Math.floor(r / 60); e.textContent = m > 0 ? w().left(m / 60 | 0, m % 60) : r > 2 ? w().last(Math.floor(r)) : r > -4 ? w().here : ''; $('verb').textContent = r < -4 ? w().did : w().will; }
+function missing(q) {
+  chosen = -1; refused = q.slice(0, 40); toLive(); const c = MISSING.find(m => sound(strip(m)) === sound(strip(q))), close = c ? [] : find(q).close; if (c) refused = c;
+  $('ask').hidden = true; $('card').hidden = false; $('card').innerHTML = `<p class="big no">${esc(w().no(refused))}</p><p style="margin-top:12px">${w().noP}</p>${c ? `<p style="margin-top:10px">${esc(w().noC(c))}</p>` : ''}${close.length ? `<p style="margin-top:12px">${w().near}</p><div class="row" style="margin-top:8px">${close.map(i => `<button class="quiet" data-i="${i}">${esc(names[i])}, ${esc(land(cc[i]))}</button>`).join('')}</div>` : ''}`;
+  buttons(); if (c) fly({lon: 2.3, lat: 8.2, zoom: deep()}); else if (view.zoom > 1.5) fly({lon: view.lon, lat: 12, zoom: 1});
+}
+$('card').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) choose(+b.dataset.i); });
+function home() { chosen = -1; refused = ''; $('card').hidden = true; $('ask').hidden = false; $('q').value = ''; buttons(); fly(rest()); }
+function phrase() { if (refused) return w().sayNo(refused); const [a, b, s] = hms(hourOf(chosen) + off[chosen]); return w().sayYes(names[chosen], w().hm(a, b), s); }
+const link = () => framed ? '' : location.origin + location.pathname;
+function buttons() {
+  const on = !!(chosen >= 0 || refused), A = $('acts'); $('panel').classList.toggle('on', on); A.innerHTML = on ? `<button id="mk">${w().card}</button><button class="quiet" id="cp">${w().copy}</button><button class="quiet" id="x">${w().again}</button>` : `<button class="quiet" id="replay">${mode === 'film' ? w().back : w().replay}</button>`;
+}
+$('acts').addEventListener('click', async e => { const id = e.target.id;
+  if (id === 'replay') { if (mode === 'film') { toLive(); home(); } else play(); }
+  if (id === 'x') home(); if (id === 'cp') copy(e.target); if (id === 'mk') makeCard(); });
+async function copy(b) { try { await navigator.clipboard.writeText((phrase() + ' ' + link()).trim()); const t = b.textContent; b.textContent = w().copied; setTimeout(() => b.textContent = t, 1500); } catch { } }
+function play() { mode = 'film'; goal = null; lit = 0; film = {t: 0, len: 42, a: 0, b: N, follow: true, done() { setTimeout(() => { if (mode === 'film') { toLive(); home(); } }, 3500); }}; const p = aim(0); view.lon = p.lon - 12; view.lat = 10; buttons(); wake(); }
+
+/* ---------- the card to share: 1080 x 1350 ---------- */
+async function makeCard() {
+  await Promise.all(['100px Anton', '500 40px "Fira Sans"', '400 40px "Fira Sans"'].map(f => document.fonts.load(f, 'ÀÉNŒ').catch(() => 0)));
+  const X = 1080, Y = 1350, o = document.createElement('canvas'), c = o.getContext('2d'); o.width = X; o.height = Y;
+  const t = chosen >= 0 ? {lon: lon[chosen] - 6, lat: Math.max(-40, Math.min(60, lat[chosen] * .55 + 8)), zoom: 1} : {lon: 2, lat: 14, zoom: 1}, g = {x: 540, y: 520, R: 400, w: X, h: Y, dpr: 1};
+  render(t, g, N); c.drawImage(canvas, 0, 0); layout(); render();
+  const k = capShape(t, g), top = k.y - k.h, gd = c.createLinearGradient(k.x - k.rx, 0, k.x + k.rx, 0); [[0, '#6b5430'], [.22, '#ffc86b'], [.42, '#9e7b42'], [.66, '#ebb863'], [1, '#574424']].forEach(a => gd.addColorStop(...a));
+  c.strokeStyle = '#ffcc70'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(k.x, 0); c.lineTo(k.x, top - k.ring * 1.95); c.stroke(); c.lineWidth = 13 * k.k; c.beginPath(); c.arc(k.x, top - k.ring * .95, k.ring, 0, 7); c.stroke();
+  c.fillStyle = gd; c.beginPath(); c.moveTo(k.x - k.rx, top); c.lineTo(k.x - k.rx, k.y); c.ellipse(k.x, k.y, k.rx, k.ry, 0, Math.PI, 0, true); c.lineTo(k.x + k.rx, top); c.fill(); c.fillStyle = '#ffe099'; c.beginPath(); c.ellipse(k.x, top, k.rx, k.ry, 0, 0, 7); c.fill();
+  if (chosen >= 0) { const [x, y] = project([...unit.subarray(chosen * 3, chosen * 3 + 3)], t, g); const f = c.createRadialGradient(x, y, 0, x, y, 70); [[0, '#fff'], [.09, '#fff4d0'], [.24, '#ffc86888'], [1, '#ffc86800']].forEach(a => f.addColorStop(...a)); c.fillStyle = f; c.fillRect(x - 70, y - 70, 140, 140); c.strokeStyle = '#fff'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); }
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const put = (s, y, font, size, col, max = 960) => { c.font = `${font.replace('$', size)}`; const m = c.measureText(s).width; if (m > max) size = Math.floor(size * max / m); c.font = font.replace('$', size); c.fillStyle = col; c.fillText(s, 540, y); };
+  const A = '$px Anton', F = '500 $px "Fira Sans"', S = '400 $px "Fira Sans"';
+  if (chosen >= 0) { const [a, b, s] = hms(hourOf(chosen) + off[chosen]); put(w().c1, 1008, A, 58, '#faf0e0'); put(names[chosen].toUpperCase(), 1132, A, 118, '#ffc868'); put(w().c3(w().hm(a, b), s), 1196, F, 46, '#faf0e0'); put(w().c4(n(chosen + 1), n(N)), 1246, S, 34, '#e2bfae'); }
+  else { put(refused.toUpperCase(), 1052, A, 112, '#ffc868'); put(w().cNo1, 1142, A, 74, '#faf0e0'); put(w().cNo2, 1206, F, 44, '#faf0e0'); }
+  c.font = '500 34px "Fira Sans"'; c.fillStyle = '#faf0e0'; c.textAlign = 'left'; c.fillText(w().cEnd, 60, 1312); c.textAlign = 'right'; c.font = '400 28px "Fira Sans"'; c.fillText(framed ? 'Majoie Koutohounou' : location.host + location.pathname.replace(/\/(index\.html)?$/, ''), 1020, 1312);
+  const url = o.toDataURL('image/jpeg', .92), blob = await (await new Promise(r => o.toBlob(r, 'image/jpeg', .92))), file = new File([blob], 'pere-noel.jpg', {type: 'image/jpeg'}), can = !framed && navigator.canShare && navigator.canShare({files: [file]});
+  $('shot').src = url; $('shot').alt = phrase(); $('say').textContent = can ? phrase() : w().hold; $('shareActs').innerHTML = `${can ? `<button id="go">${w().send}</button>` : framed ? '' : `<a id="dl" download="pere-noel.jpg" href="${url}"><button type="button">${w().save}</button></a>`}<button class="quiet" id="cp2">${w().copy}</button><button class="quiet" id="shut">${w().close}</button>`;
+  $('shareActs').onclick = async e => { const id = e.target.id; if (id === 'shut') $('share').close(); if (id === 'cp2') copy(e.target); if (id === 'go') try { await navigator.share({files: [file], text: (phrase() + ' ' + link()).trim()}); } catch { } };
+  if (!$('share').open) $('share').showModal();
+}
+
+/* ---------- page text ---------- */
+function speak() {
+  document.documentElement.lang = lang; $('lang').textContent = w().other; $('q').placeholder = w().label; const c = {CI: 3773, BJ: 77, NG: 486, ...counts};
+  document.querySelectorAll('[data-t]').forEach(e => { const v = w()[e.dataset.t]; if (v) e.innerHTML = typeof v === 'function' ? v(c) : v; });
+  $('facts').innerHTML = w().facts.map(([a, b]) => `<div><b>${a}</b>${b}</div>`).join(''); $('how').innerHTML = w().how.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); $('miss').innerHTML = MISSING.map(m => `<button>${m}</button>`).join('');
+  const rows = ['FR', 'CI', 'BE', 'NG', 'SN', 'CM', 'GH', 'BJ', 'TG'].map(k => [k, counts[k] || 0]); $('bars').innerHTML = N ? rows.map(([k, v]) => `<div class="${k === 'BJ' || k === 'CI' ? 'hot' : ''}">${esc(land(k))}<span><u style="width:calc((100% - 4.4em) * ${v / rows[0][1]})"></u>${n(v)}</span></div>`).join('') : '';
+  buttons(); say(); if (chosen >= 0) { const z = view.zoom; choose(chosen); view.zoom = z; } else if (refused) missing(refused);
+}
+$('lang').addEventListener('click', () => { lang = lang === 'fr' ? 'en' : 'fr'; speak(); });
+$('miss').addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { missing(e.target.textContent); $('top').scrollIntoView({behavior: calm ? 'auto' : 'smooth'}); } });
+speak();
+
+/* ---------- start ---------- */
+async function get(file, size) { const r = await fetch(file); if (!r.ok) throw Error(file); if (!size || !r.body) return r.json(); const rd = r.body.getReader(), parts = []; let got = 0; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; $('live').textContent = w().loading(Math.min(99, Math.round(got / size * 100))); } return JSON.parse(await new Blob(parts).text()); }
+(async () => {
+  try {
+    const [rows, coast, alt] = await Promise.all([get('towns.json', 3471000), get('coast.json'), get('names.json')]);
+    readPlaces(rows); others = alt.flatMap(a => { const k = a.indexOf(';'), i = +a.slice(0, k); return a.slice(k + 1).split('|').map(s => [s, i]); }); const pts = thread();
+    if (gl) { startGL(pts, coast); new ResizeObserver(layout).observe($('top')); layout(); } speak(); prepare();
+    const go = liveStop(), on = go > 0 && go < N; mode = 'live';
+    if (calm || !gl) { lit = go; Object.assign(view, rest()); } else { lit = -1; film = {t: 0, len: 5.5, a: go < 0 ? -1 : 0, b: go, ease: true, follow: on, done() { if (!on && chosen < 0 && !refused) goal = rest(); }}; }
+    wake();
+    document.documentElement.dataset.ready = '1';
+  } catch (e) { $('live').textContent = lang === 'fr' ? 'La liste n’a pas pu se charger. Recharge la page.' : 'The list could not load. Reload the page.'; console.error(e); }
+})();
+}
+</script>
+</body>
+</html>
